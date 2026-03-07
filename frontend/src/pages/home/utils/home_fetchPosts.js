@@ -1,75 +1,83 @@
 import { showAlert } from "../../../utils/alert.js";
+import { worker } from "../../../utils/ws.js";
+import { logout } from "./home_initLogout.js";
 import { postTemplate } from "./home_templates.js";
 
 let statePosts = {
-	StartID: 0,
-	finish: true,
-	io: null,
+  StartID: 0,
+  finish: true,
+  io: null,
 };
 
 // this function is to fetch the posts by offset
 async function fetchPosts() {
-	if (!statePosts.finish) return;
+  if (!statePosts.finish) return;
 
-	let res;
-	try {
-		res = await fetch("http://localhost:3000/getposts", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ offset: statePosts.StartID }),
-		});
-	} catch {
-		statePosts.loading = false;
-		showAlert("Server unreachable");
-		return;
-	}
+  let res;
+  try {
+    res = await fetch("http://localhost:3000/getposts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offset: statePosts.StartID }),
+    });
 
-	let data = await res.json();
-	if (!res.ok) {
-		if (data && data.error === "no posts") {
-			statePosts.finish = false;
-			return;
-		}
+    if (res.status == 401) {
+      worker.port.postMessage({ type: "shw_logout" });
+      logout();
+      return;
+    }
+  } catch {
+    statePosts.loading = false;
+    showAlert("Server unreachable");
+    return;
+  }
 
-		showAlert((data && data.error) || "Failed to fetch posts");
-		return;
-	}
+  let data = await res.json();
+  if (!res.ok) {
+    if (data && data.error === "no posts") {
+      statePosts.finish = false;
+      return;
+    }
 
-	if (!data || !Array.isArray(data.posts) || data.posts.length === 0) {
-		statePosts.finish = false;
-		return;
-	}
+    showAlert((data && data.error) || "Failed to fetch posts");
+    return;
+  }
 
-	let posts = document.getElementById("posts");
-	let fo = document.getElementById("footer-observer");
-	for (let post of data.posts) {
-		let tm = document.createElement("div");
-		tm.innerHTML = postTemplate(post);
-		posts.insertBefore(tm.firstElementChild, fo);
-	}
+  if (!data || !Array.isArray(data.posts) || data.posts.length === 0) {
+    statePosts.finish = false;
+    return;
+  }
 
-	statePosts.StartID += 10;
+  let posts = document.getElementById("posts");
+  let fo = document.getElementById("footer-observer");
+  for (let post of data.posts) {
+    let tm = document.createElement("div");
+    tm.innerHTML = postTemplate(post);
+    posts.insertBefore(tm.firstElementChild, fo);
+  }
+
+  statePosts.StartID += 10;
 }
 
 // this function is to init the posts observer for listening
 export function initPostsFetchObserver() {
-	let footer = document.getElementById("footer-observer");
+  let footer = document.getElementById("footer-observer");
 
-	statePosts.StartID = 0;
-	statePosts.finish = true;
+  statePosts.StartID = 0;
+  statePosts.finish = true;
 
-	const posts = document.getElementById("posts");
-	if (posts) {
-		posts.querySelectorAll("article.post").forEach((el) => el.remove());
-	}
+  const posts = document.getElementById("posts");
+  if (posts) {
+    posts.querySelectorAll("article.post").forEach((el) => el.remove());
+  }
 
-	if (statePosts.io) {
-		statePosts.io.disconnect();
-	}
+  if (statePosts.io) {
+    statePosts.io.disconnect();
+  }
 
-	statePosts.io = new IntersectionObserver(([entry]) => {
-		if (entry.isIntersecting) fetchPosts();
-	});
+  statePosts.io = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) fetchPosts();
+  });
 
-	statePosts.io.observe(footer);
+  statePosts.io.observe(footer);
 }

@@ -1,6 +1,8 @@
 import { showAlert } from "../../../utils/alert.js";
 import { GlobalEventsManager } from "../../../events/init.js";
 import { postTemplate } from "./home_templates.js";
+import { worker } from "../../../utils/ws.js";
+import { logout } from "./home_initLogout.js";
 
 // this function does create the form for the post
 export function initCreatePost() {
@@ -56,6 +58,12 @@ export function initCreatePost() {
 				body: formData,
 			});
 
+			if (res.status == 401){
+				worker.port.postMessage({ type: "shw_logout" });
+				logout()
+				localStorage.removeItem("rtf_user");
+				return
+			}
 			if (!res.ok) {
 				let msg = await res.text();
 				return showAlert(msg);

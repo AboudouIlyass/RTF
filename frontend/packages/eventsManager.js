@@ -15,4 +15,4 @@ export class EventsManager {
     RegisterEvent(id, fn) {
         this.#Events[id] = fn;
     }
-}
+}///////////////

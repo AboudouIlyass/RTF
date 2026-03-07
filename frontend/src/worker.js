@@ -76,6 +76,11 @@ onconnect = (e) => {
     }
     if (!payload || typeof payload.type !== "string") return;
 
+    if (payload.type === "logout") {
+      socket.close()
+      return
+    }
+
     const match = /^[a-z]+_/.exec(payload.type);
     if (!match) return;
     const prefix = match[0];
