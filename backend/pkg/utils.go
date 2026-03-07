@@ -101,9 +101,14 @@ func AreUserInfosCorret(user models.User) error {
 	}
 
 	// more than max length
-	if len(user.Nickname) > 30 || len(user.Firstname) > 30 || len(user.Lastname) > 30 ||
+	if len(user.Nickname) > 20 || len(user.Firstname) > 20 || len(user.Lastname) > 20 ||
 		len(user.Email) > 60 || len(user.Password) > 60 {
 		return errors.New("feild too large")
+	}
+
+	if len(user.Nickname) < 4 || len(user.Firstname) < 4 || len(user.Lastname) < 4 ||
+		len(user.Email) < 8 || len(user.Password) < 8 {
+		return errors.New("feild too small")
 	}
 
 	return nil
@@ -124,7 +129,7 @@ func ArePostInfosCorrect(post models.Post) error {
 		return errors.New("all feilds are required")
 	}
 	if len(post.Content) > 500 {
-		errors.New("post too large")
+		return errors.New("post too large")
 	}
 	return nil
 }

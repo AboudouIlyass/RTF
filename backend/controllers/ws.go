@@ -38,47 +38,7 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 	user := c.Ws.Clients[USER.ID]
 	c.Ws.Mu.Unlock()
 
-	annonceusers := func() {
-		c.Ws.Mu.Lock()
-		if len(ws.Clients) == 0 {
-			c.Ws.Mu.Unlock()
-			return
-		}
-
-		clients := make([]*UserWS, 0, len(ws.Clients))
-		for _, client := range ws.Clients {
-			clients = append(clients, client)
-		}
-		c.Ws.Mu.Unlock()
-
-		for _, client := range clients {
-			usersinfo, er := c.DB.GetUsersInfoFor(client.UserInfo.ID, true)
-			if er != nil {
-				continue
-			}
-			usersinfo = pkg.SortUsers(usersinfo)
-
-			c.Ws.Mu.Lock()
-			for i, u := range usersinfo {
-				if _, ok := c.Ws.Clients[u.ID]; ok {
-					usersinfo[i].IsOnline = true
-				} else {
-					usersinfo[i].IsOnline = false
-				}
-			}
-
-			if client != nil && client.Chan != nil {
-				select {
-				case client.Chan <- map[string]interface{}{
-					"type": "ws_users_info_for_user",
-					"data": usersinfo,
-				}:
-				default:
-				}
-			}
-			c.Ws.Mu.Unlock()
-		}
-	}
+	annonceusers := c.Anounce
 
 	defer func() {
 		user.RemoveUserWS(ws, USER.ID)
@@ -146,7 +106,6 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 			}
 
 			ws.Mu.Unlock()
-			break
 
 		// case of receiving and reading message in place
 		case "ws_message_read_in_place":
@@ -162,7 +121,6 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 			if er != nil {
 				continue
 			}
-			break
 
 		// case of typing status
 		case "ws_typing":
@@ -188,7 +146,6 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 				}
 			}
 			ws.Mu.Unlock()
-			break
 
 		// case of get users for chat
 		case "ws_get_users_chat":
@@ -211,13 +168,12 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 				}
 			}
 			ws.Mu.Unlock()
-			break
+
 			// case of get users info for the user and for all users if "for_all_users" is true
 		case "ws_users_info_for_user":
 			_, ok := Data["for_all_users"].(bool)
 			if ok {
 				annonceusers()
-				break
 			} else {
 				usersinfo, er := c.DB.GetUsersInfoFor(USER.ID, ok)
 				if er != nil {
@@ -245,7 +201,6 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 				ws.Mu.Unlock()
 			}
 
-			break
 			// case of get messages between two users
 		case "ws_messages_history":
 			receiverID, ok := Data["receiverID"].(string)
@@ -277,7 +232,7 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 				}
 			}
 			ws.Mu.Unlock()
-			break
+
 		case "ws_logout":
 			c.DB.DisconnectUser(USER.ID)
 
@@ -301,7 +256,7 @@ func (ws *WS) Connection(conn *websocket.Conn, r *http.Request, c *Controller, U
 			}
 			user.RemoveUserWS(ws, USER.ID)
 			ws.Mu.Unlock()
-			break
+
 		default:
 		}
 	}

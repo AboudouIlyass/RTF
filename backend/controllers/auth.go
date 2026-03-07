@@ -31,7 +31,7 @@ func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 		switch err.Error() {
 		case "SERVER ERROR":
 			http.Error(w, "SERVER ERROR", http.StatusInternalServerError)
-			break
+			return
 		default:
 			http.Error(w, fmt.Sprintf("%s", err.Error()), http.StatusBadRequest)
 		}
@@ -107,7 +107,7 @@ func (c *Controller) Login(w http.ResponseWriter, r *http.Request) {
 		switch er.Error() {
 		case "SERVER ERROR":
 			http.Error(w, "SERVER ERROR", http.StatusInternalServerError)
-			break
+			return
 		default:
 			http.Error(w, fmt.Sprintf("%s", er.Error()), http.StatusBadRequest)
 		}
